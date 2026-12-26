@@ -1,5 +1,5 @@
 import 'dart:io';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:ani_to_xcursor/shared/utils/snackbar_utils.dart';
 import '../../widgets/settings_shared_widgets.dart';
 

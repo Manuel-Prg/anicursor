@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:ani_to_xcursor/shared/theme/design_system.dart';
 
 class DialogUtils {
@@ -133,7 +133,9 @@ class DialogUtils {
                               Text(
                                 'Para aplicar el cursor en el fondo de escritorio, paneles de control y animaciones de carga (busy spinner), se recomienda cerrar tu sesión actual y volver a entrar, o reiniciar el equipo.',
                                 style: theme.textTheme.bodyMedium?.copyWith(
-                                  color: colorScheme.onSurface.withValues(alpha: 0.85),
+                                  color: colorScheme.onSurface.withValues(
+                                    alpha: 0.85,
+                                  ),
                                   height: 1.4,
                                 ),
                               ),
@@ -178,14 +180,14 @@ class DialogUtils {
                             vertical: 14,
                           ),
                           shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(RadiusTokens.md),
+                            borderRadius: BorderRadius.circular(
+                              RadiusTokens.md,
+                            ),
                           ),
                         ),
                         child: const Text(
                           'Entendido',
-                          style: TextStyle(
-                            fontWeight: FontWeight.bold,
-                          ),
+                          style: TextStyle(fontWeight: FontWeight.bold),
                         ),
                       ),
                     ],

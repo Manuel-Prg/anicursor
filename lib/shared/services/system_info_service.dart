@@ -1,13 +1,43 @@
 import 'dart:io';
 
-enum DesktopEnvironment { gnome, kde, xfce, mate, cinnamon, other }
+enum DesktopEnvironment {
+  gnome,
+  kde,
+  xfce,
+  mate,
+  cinnamon,
+  niri,
+  hyprland,
+  sway,
+  other,
+}
 
 enum SessionType { x11, wayland, unknown }
 
 class SystemInfoService {
   static DesktopEnvironment get desktopEnvironment {
-    final desktop =
-        Platform.environment['XDG_CURRENT_DESKTOP']?.toLowerCase() ?? '';
+    return detectDesktopEnvironment();
+  }
+
+  static DesktopEnvironment detectDesktopEnvironment({
+    Map<String, String>? env,
+  }) {
+    final environment = env ?? Platform.environment;
+
+    final niriSocket = environment['NIRI_SOCKET']?.trim() ?? '';
+    if (niriSocket.isNotEmpty) return DesktopEnvironment.niri;
+
+    final hyprSignature =
+        environment['HYPRLAND_INSTANCE_SIGNATURE']?.trim() ?? '';
+    if (hyprSignature.isNotEmpty) return DesktopEnvironment.hyprland;
+
+    final swaySock = environment['SWAYSOCK']?.trim() ?? '';
+    if (swaySock.isNotEmpty) return DesktopEnvironment.sway;
+
+    final desktop = environment['XDG_CURRENT_DESKTOP']?.toLowerCase() ?? '';
+    if (desktop.contains('niri')) return DesktopEnvironment.niri;
+    if (desktop.contains('hyprland')) return DesktopEnvironment.hyprland;
+    if (desktop.contains('sway')) return DesktopEnvironment.sway;
     if (desktop.contains('gnome')) return DesktopEnvironment.gnome;
     if (desktop.contains('kde')) return DesktopEnvironment.kde;
     if (desktop.contains('xfce')) return DesktopEnvironment.xfce;
@@ -25,6 +55,10 @@ class SystemInfoService {
   }
 
   static String get desktopName {
+    final de = desktopEnvironment;
+    if (de == DesktopEnvironment.niri) return 'Niri';
+    if (de == DesktopEnvironment.hyprland) return 'Hyprland';
+    if (de == DesktopEnvironment.sway) return 'Sway';
     return Platform.environment['XDG_CURRENT_DESKTOP'] ?? 'Unknown';
   }
 

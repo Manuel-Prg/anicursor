@@ -1,5 +1,5 @@
 import 'dart:io';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:ani_to_xcursor/shared/utils/snackbar_utils.dart';
 
 class SandboxedEnvironmentsSection extends StatelessWidget {
@@ -27,9 +27,7 @@ class SandboxedEnvironmentsSection extends StatelessWidget {
                 dense: true,
                 leading: const Icon(Icons.security, size: 20),
                 title: const Text('Evitar cursor fantasma en Flatpak'),
-                subtitle: const Text(
-                  'Otorga permiso de lectura a Flatpak.',
-                ),
+                subtitle: const Text('Otorga permiso de lectura a Flatpak.'),
                 trailing: FilledButton.tonal(
                   onPressed: () async {
                     try {

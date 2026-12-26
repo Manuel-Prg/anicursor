@@ -2,6 +2,7 @@ import 'dart:io';
 import 'package:path/path.dart' as p;
 import 'package:ani_to_xcursor/features/converter/domain/models/cursor_file.dart';
 import 'package:ani_to_xcursor/shared/services/logger_service.dart';
+import 'package:ani_to_xcursor/shared/utils/string_utils.dart';
 
 class CursorMappingDataSource {
   static const List<(String, List<String>, List<String>, List<String>)>
@@ -25,7 +26,7 @@ class CursorMappingDataSource {
       ['working', 'work', 'alternate'],
       ['working', 'work', 'progress', 'loading'],
     ),
-    ('question_arrow', ['help'], ['help'], ['help', 'question']),
+    ('question_arrow', ['help', 'whats_this'], ['help'], ['help', 'question']),
     ('xterm', ['text', 'ibeam'], ['text'], ['text', 'ibeam', 'select']),
     ('pencil', [], ['hand'], ['handwriting', 'pencil', 'pen']),
     (
@@ -42,31 +43,31 @@ class CursorMappingDataSource {
     ),
     (
       'sb_v_double_arrow',
-      ['n-resize', 's-resize', 'ns-resize'],
+      ['n-resize', 's-resize', 'ns-resize', 'size_ver'],
       ['vert'],
       ['vertical', 'ns-resize', 'v-resize'],
     ),
     (
       'sb_h_double_arrow',
-      ['e-resize', 'w-resize', 'ew-resize'],
+      ['e-resize', 'w-resize', 'ew-resize', 'size_hor'],
       ['horz'],
       ['horizontal', 'ew-resize', 'h-resize'],
     ),
     (
       'top_left_corner',
-      ['nw-resize', 'se-resize', 'nwse-resize'],
+      ['nw-resize', 'se-resize', 'nwse-resize', 'size_fdiag'],
       ['dgn1'],
-      ['diagonal1', 'nwse', 'top_left'],
+      ['diagonal1', 'diagonal resize 1', 'diagonal 1', 'dgn1', 'nwse', 'top_left'],
     ),
     (
       'top_right_corner',
-      ['ne-resize', 'sw-resize', 'nesw-resize'],
+      ['ne-resize', 'sw-resize', 'nesw-resize', 'size_bdiag'],
       ['dgn2'],
-      ['diagonal2', 'nesw', 'top_right'],
+      ['diagonal2', 'diagonal resize 2', 'diagonal 2', 'dgn2', 'nesw', 'top_right'],
     ),
     (
       'fleur',
-      ['move', 'all-scroll'],
+      ['move', 'all-scroll', 'size_all'],
       ['move'],
       ['move', 'all-scroll', 'fleur'],
     ),
@@ -154,6 +155,18 @@ class CursorMappingDataSource {
             matchedAliases = aliases;
             break;
           }
+        }
+      }
+
+      if (matchedLinuxName == null) {
+        final fallbackName = StringUtils.sanitizeFilename(name).toLowerCase();
+        if (fallbackName.isNotEmpty) {
+          matchedLinuxName = fallbackName;
+          matchedAliases = const [];
+          LoggerService.log(
+            'Sin coincidencia estándar para "$name"; usando nombre propio "$matchedLinuxName"',
+            severity: LogSeverity.debug,
+          );
         }
       }
 

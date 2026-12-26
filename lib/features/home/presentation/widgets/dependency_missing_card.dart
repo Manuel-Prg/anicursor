@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:ani_to_xcursor/shared/theme/design_system.dart';
@@ -63,9 +63,7 @@ class DependencyMissingCard extends StatelessWidget {
               decoration: BoxDecoration(
                 color: Colors.black.withValues(alpha: 0.3),
                 borderRadius: BorderRadius.circular(RadiusTokens.md),
-                border: Border.all(
-                  color: Colors.white.withValues(alpha: 0.05),
-                ),
+                border: Border.all(color: Colors.white.withValues(alpha: 0.05)),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -82,7 +80,9 @@ class DependencyMissingCard extends StatelessWidget {
                       Text(
                         'Recomendado',
                         style: AppTextStyles.bodySmall(
-                          color: DesignTokens.warningColor.withValues(alpha: 0.8),
+                          color: DesignTokens.warningColor.withValues(
+                            alpha: 0.8,
+                          ),
                         ).copyWith(fontSize: 10),
                       ),
                     ],
@@ -114,7 +114,9 @@ class DependencyMissingCard extends StatelessWidget {
                             );
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
-                                content: const Text('Comando copiado al portapapeles'),
+                                content: const Text(
+                                  'Comando copiado al portapapeles',
+                                ),
                                 backgroundColor: theme.colorScheme.primary,
                                 duration: const Duration(seconds: 2),
                               ),
@@ -140,7 +142,8 @@ class DependencyMissingCard extends StatelessWidget {
                   final label = deps.packageManager == PackageManager.unknown
                       ? 'Instalar automáticamente (No soportado)'
                       : 'Instalar automáticamente ($pmName)';
-                  final canInstall = deps.packageManager != PackageManager.unknown;
+                  final canInstall =
+                      deps.packageManager != PackageManager.unknown;
 
                   return FilledButton.icon(
                     style: AppButtonStyles.danger(

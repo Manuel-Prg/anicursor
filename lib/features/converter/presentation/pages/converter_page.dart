@@ -1,5 +1,5 @@
 import 'dart:io';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:ani_to_xcursor/features/converter/domain/models/cursor_file.dart';
@@ -525,11 +525,7 @@ class _ActionButtons extends ConsumerWidget {
           SnackBarUtils.show(context, 'Tema instalado correctamente');
         }
       } else {
-        SnackBarUtils.show(
-          context,
-          'Fallo al instalar el tema',
-          isError: true,
-        );
+        SnackBarUtils.show(context, 'Fallo al instalar el tema', isError: true);
       }
     }
   }

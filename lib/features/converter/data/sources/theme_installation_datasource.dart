@@ -137,7 +137,34 @@ Example=left_ptr
   Future<String?> getActiveSystemThemeName() async {
     final de = SystemInfoService.desktopEnvironment;
     try {
-      if (de == DesktopEnvironment.gnome || de == DesktopEnvironment.cinnamon) {
+      if (de == DesktopEnvironment.niri) {
+        final configDir = p.join(_xdgConfigHome(), 'niri');
+        for (final fileName in ['anicursor.kdl', 'config.kdl']) {
+          final file = File(p.join(configDir, fileName));
+          if (await file.exists()) {
+            final match = RegExp(
+              r'^\s*xcursor-theme\s+"([^"]+)"',
+              multiLine: true,
+            ).firstMatch(await file.readAsString());
+            if (match != null && match.group(1)!.isNotEmpty) {
+              return match.group(1);
+            }
+          }
+        }
+      } else if (de == DesktopEnvironment.hyprland) {
+        final file = File(p.join(_xdgConfigHome(), 'hypr', 'anicursor.conf'));
+        if (await file.exists()) {
+          final match = RegExp(
+            r'^\s*env\s*=\s*XCURSOR_THEME\s*,\s*(.+)$',
+            multiLine: true,
+          ).firstMatch(await file.readAsString());
+          if (match != null) {
+            final val = match.group(1)!.trim();
+            if (val.isNotEmpty) return val;
+          }
+        }
+      } else if (de == DesktopEnvironment.gnome ||
+          de == DesktopEnvironment.cinnamon) {
         final res = await Process.run('gsettings', [
           'get',
           'org.gnome.desktop.interface',
@@ -234,28 +261,24 @@ Example=left_ptr
       } catch (_) {}
     }
 
+    final activeSize = await _getActiveCursorSize();
     bool success = false;
+    bool strictFailure = false;
 
     try {
-      if (de == DesktopEnvironment.gnome || de == DesktopEnvironment.cinnamon) {
-        // Fallback 1: gsettings
-        final res1 = await Process.run('gsettings', [
-          'set',
-          'org.gnome.desktop.interface',
-          'cursor-theme',
-          themeName,
-        ]);
-        success = res1.exitCode == 0;
-
-        if (!success) {
-          // Fallback 2: dconf
-          final res2 = await Process.run('dconf', [
-            'write',
-            '/org/gnome/desktop/interface/cursor-theme',
-            "'$themeName'",
-          ]);
-          success = res2.exitCode == 0;
-        }
+      if (de == DesktopEnvironment.niri) {
+        success = await _applyNiri(themeName, activeSize);
+        if (!success) strictFailure = true;
+        await _applyGsettings(themeName, activeSize);
+      } else if (de == DesktopEnvironment.hyprland) {
+        success = await _applyHyprland(themeName, activeSize);
+        await _applyGsettings(themeName, activeSize);
+      } else if (de == DesktopEnvironment.sway) {
+        success = await _applySway(themeName, activeSize);
+        await _applyGsettings(themeName, activeSize);
+      } else if (de == DesktopEnvironment.gnome ||
+          de == DesktopEnvironment.cinnamon) {
+        success = await _applyGsettings(themeName, activeSize);
       } else if (de == DesktopEnvironment.kde) {
         // Intentar usar el comando oficial plasma-apply-cursortheme
         final resApply = await Process.run('plasma-apply-cursortheme', [themeName]);
@@ -310,10 +333,20 @@ Example=left_ptr
           themeName,
         ]);
         success = res1.exitCode == 0;
+      } else {
+        // Entorno genérico GTK/X11: intentar gsettings
+        success = await _applyGsettings(themeName, activeSize);
+      }
+
+      if (strictFailure) {
+        await LoggerService.log(
+          'Fallo al aplicar tema en $de (validación rechazada y cambios revertidos)',
+          severity: LogSeverity.error,
+        );
+        return false;
       }
 
       // Sincronizar configuraciones globales de forma incondicional para mayor robustez
-      final activeSize = await _getActiveCursorSize();
       await cleanupGhostDefaultFolders();
       await _updateGtkSettings(themeName, activeSize);
       await _updateXResources(themeName, activeSize);
@@ -337,6 +370,396 @@ Example=left_ptr
       );
     }
     return success;
+  }
+
+  String _xdgConfigHome() {
+    final xdg = Platform.environment['XDG_CONFIG_HOME']?.trim() ?? '';
+    if (xdg.isNotEmpty) return xdg;
+    final home = Platform.environment['HOME'] ?? '';
+    return p.join(home, '.config');
+  }
+
+  Future<void> _backupConfigFile(File file) async {
+    if (!await file.exists()) return;
+    final backupPath = '${file.path}.anicursor.bak';
+    try {
+      await file.copy(backupPath);
+      await LoggerService.log('Respaldo creado en: $backupPath');
+    } catch (e) {
+      await LoggerService.log(
+        'No se pudo crear respaldo de ${file.path}: $e',
+        severity: LogSeverity.warning,
+      );
+    }
+  }
+
+  static String escapeKdlString(String value) {
+    return value.replaceAll(r'\', r'\\').replaceAll('"', r'\"');
+  }
+
+  static String buildNiriCursorConfig(String themeName, int size) {
+    final escaped = escapeKdlString(themeName);
+    return '''
+// Generado automáticamente por AniCursor
+cursor {
+    xcursor-theme "$escaped"
+    xcursor-size $size
+}
+''';
+  }
+
+  static String? upsertNiriCursorBlock(
+    String content,
+    String themeName,
+    int size,
+  ) {
+    final escaped = escapeKdlString(themeName);
+    final lines = content.split('\n');
+    int startIdx = -1;
+    int braceDepth = 0;
+    int endIdx = -1;
+
+    for (int i = 0; i < lines.length; i++) {
+      final trimmed = lines[i].trimLeft();
+      if (trimmed.startsWith('//')) continue;
+
+      if (startIdx == -1) {
+        if (RegExp(r'^cursor\s*\{').hasMatch(trimmed)) {
+          startIdx = i;
+          braceDepth = '{'.allMatches(lines[i]).length -
+              '}'.allMatches(lines[i]).length;
+          if (braceDepth <= 0) {
+            endIdx = i;
+            break;
+          }
+        }
+      } else {
+        braceDepth +=
+            '{'.allMatches(lines[i]).length - '}'.allMatches(lines[i]).length;
+        if (braceDepth <= 0) {
+          endIdx = i;
+          break;
+        }
+      }
+    }
+
+    if (startIdx == -1 || endIdx == -1) return null;
+
+    if (startIdx == endIdx) {
+      final updatedBlock = '''cursor {
+    xcursor-theme "$escaped"
+    xcursor-size $size
+}''';
+      final resultLines = List<String>.from(lines);
+      resultLines[startIdx] = updatedBlock;
+      return resultLines.join('\n');
+    }
+
+    bool updatedTheme = false;
+    bool updatedSize = false;
+    final resultLines = List<String>.from(lines);
+
+    for (int i = startIdx + 1; i < endIdx; i++) {
+      final trimmed = resultLines[i].trimLeft();
+      if (trimmed.startsWith('//')) continue;
+      final indent = resultLines[i].substring(
+        0,
+        resultLines[i].length - trimmed.length,
+      );
+
+      if (RegExp(r'^xcursor-theme\b').hasMatch(trimmed)) {
+        resultLines[i] = '${indent}xcursor-theme "$escaped"';
+        updatedTheme = true;
+      } else if (RegExp(r'^xcursor-size\b').hasMatch(trimmed)) {
+        resultLines[i] = '${indent}xcursor-size $size';
+        updatedSize = true;
+      }
+    }
+
+    final toInsert = <String>[];
+    if (!updatedTheme) toInsert.add('    xcursor-theme "$escaped"');
+    if (!updatedSize) toInsert.add('    xcursor-size $size');
+    if (toInsert.isNotEmpty) {
+      resultLines.insertAll(endIdx, toInsert);
+    }
+
+    return resultLines.join('\n');
+  }
+
+  static String ensureNiriInclude(
+    String content, {
+    String includeFile = 'anicursor.kdl',
+  }) {
+    final includePattern = RegExp(
+      r'^\s*include\s+"(?:\./)?' + RegExp.escape(includeFile) + r'"',
+      multiLine: true,
+    );
+    final hasInclude = content.split('\n').any((line) {
+      final trimmed = line.trimLeft();
+      return !trimmed.startsWith('//') && includePattern.hasMatch(line);
+    });
+    if (hasInclude) return content;
+
+    final separator = content.isEmpty || content.endsWith('\n') ? '' : '\n';
+    return '$content$separator\n// AniCursor\ninclude "$includeFile"\n';
+  }
+
+  static String buildHyprlandCursorConfig(String themeName, int size) {
+    return '''
+# Generado automáticamente por AniCursor
+env = XCURSOR_THEME,$themeName
+env = XCURSOR_SIZE,$size
+env = HYPRCURSOR_THEME,$themeName
+env = HYPRCURSOR_SIZE,$size
+exec-once = hyprctl setcursor $themeName $size
+''';
+  }
+
+  static String ensureHyprlandSource(
+    String content, {
+    String sourcePath = '~/.config/hypr/anicursor.conf',
+  }) {
+    final sourcePattern = RegExp(
+      r'^\s*source\s*=\s*.*anicursor\.conf\s*$',
+      multiLine: true,
+    );
+    final hasSource = content.split('\n').any((line) {
+      final trimmed = line.trimLeft();
+      return !trimmed.startsWith('#') && sourcePattern.hasMatch(line);
+    });
+    if (hasSource) return content;
+
+    final separator = content.isEmpty || content.endsWith('\n') ? '' : '\n';
+    return '$content$separator\n# AniCursor\nsource = $sourcePath\n';
+  }
+
+  Future<bool> _applyGsettings(String themeName, int size) async {
+    bool themeOk = false;
+    try {
+      final resTheme = await Process.run('gsettings', [
+        'set',
+        'org.gnome.desktop.interface',
+        'cursor-theme',
+        themeName,
+      ]);
+      themeOk = resTheme.exitCode == 0;
+
+      final resSize = await Process.run('gsettings', [
+        'set',
+        'org.gnome.desktop.interface',
+        'cursor-size',
+        '$size',
+      ]);
+      if (resSize.exitCode != 0) {
+        await LoggerService.log(
+          'No se pudo actualizar gsettings cursor-size: ${resSize.stderr}',
+          severity: LogSeverity.warning,
+        );
+      }
+    } catch (e) {
+      await LoggerService.log(
+        'Error ejecutando gsettings: $e',
+        severity: LogSeverity.warning,
+      );
+    }
+
+    if (!themeOk) {
+      try {
+        final resDconf = await Process.run('dconf', [
+          'write',
+          '/org/gnome/desktop/interface/cursor-theme',
+          "'$themeName'",
+        ]);
+        themeOk = resDconf.exitCode == 0;
+      } catch (_) {}
+    }
+
+    return themeOk;
+  }
+
+  Future<bool> _applyNiri(String themeName, int size) async {
+    final niriDir = p.join(_xdgConfigHome(), 'niri');
+    final configFile = File(p.join(niriDir, 'config.kdl'));
+    final includeFile = File(p.join(niriDir, 'anicursor.kdl'));
+
+    final configExisted = await configFile.exists();
+    final originalConfig = configExisted ? await configFile.readAsString() : null;
+    final includeExisted = await includeFile.exists();
+    final originalInclude =
+        includeExisted ? await includeFile.readAsString() : null;
+
+    try {
+      await Directory(niriDir).create(recursive: true);
+
+      if (configExisted) {
+        await _backupConfigFile(configFile);
+      }
+      if (includeExisted) {
+        await _backupConfigFile(includeFile);
+      }
+
+      final currentConfig = originalConfig ?? '';
+      final hasAniInclude = currentConfig.split('\n').any((line) {
+        final trimmed = line.trimLeft();
+        return !trimmed.startsWith('//') &&
+            RegExp(r'^\s*include\s+"(?:\./)?anicursor\.kdl"').hasMatch(line);
+      });
+
+      final updatedInline = hasAniInclude
+          ? null
+          : upsertNiriCursorBlock(currentConfig, themeName, size);
+
+      if (updatedInline != null) {
+        await configFile.writeAsString(updatedInline);
+        await LoggerService.log(
+          'Bloque cursor actualizado en ${configFile.path}',
+        );
+      } else {
+        await includeFile.writeAsString(
+          buildNiriCursorConfig(themeName, size),
+        );
+        final updatedConfig = ensureNiriInclude(currentConfig);
+        if (updatedConfig != currentConfig || !configExisted) {
+          await configFile.writeAsString(updatedConfig);
+        }
+        await LoggerService.log(
+          'Configuración de cursor guardada en ${includeFile.path} e incluida desde ${configFile.path}',
+        );
+      }
+
+      // Validar configuración con niri validate
+      try {
+        final validateRes = await Process.run('niri', [
+          'validate',
+          '-c',
+          configFile.path,
+        ]);
+        if (validateRes.exitCode != 0) {
+          await LoggerService.log(
+            'niri validate falló (${validateRes.exitCode}): ${validateRes.stderr}',
+            severity: LogSeverity.error,
+          );
+          // Revertir cambios
+          if (configExisted && originalConfig != null) {
+            await configFile.writeAsString(originalConfig);
+          } else if (await configFile.exists()) {
+            await configFile.delete();
+          }
+          if (includeExisted && originalInclude != null) {
+            await includeFile.writeAsString(originalInclude);
+          } else if (await includeFile.exists()) {
+            await includeFile.delete();
+          }
+          return false;
+        }
+        await LoggerService.log('niri validate completado sin errores');
+      } on ProcessException catch (e) {
+        await LoggerService.log(
+          'niri no está disponible para validar: $e',
+          severity: LogSeverity.warning,
+        );
+      }
+
+      return true;
+    } catch (e) {
+      await LoggerService.log(
+        'Error aplicando configuración de Niri: $e',
+        severity: LogSeverity.error,
+      );
+      return false;
+    }
+  }
+
+  Future<bool> _applyHyprland(String themeName, int size) async {
+    bool liveOk = false;
+    try {
+      final res = await Process.run('hyprctl', [
+        'setcursor',
+        themeName,
+        '$size',
+      ]);
+      liveOk = res.exitCode == 0;
+      if (!liveOk) {
+        await LoggerService.log(
+          'hyprctl setcursor falló (${res.exitCode}): ${res.stderr}',
+          severity: LogSeverity.warning,
+        );
+      }
+    } catch (e) {
+      await LoggerService.log(
+        'Error ejecutando hyprctl: $e',
+        severity: LogSeverity.warning,
+      );
+    }
+
+    bool persistOk = false;
+    try {
+      final hyprDir = p.join(_xdgConfigHome(), 'hypr');
+      final mainConfig = File(p.join(hyprDir, 'hyprland.conf'));
+      final cursorConfig = File(p.join(hyprDir, 'anicursor.conf'));
+
+      await Directory(hyprDir).create(recursive: true);
+      if (await cursorConfig.exists()) {
+        await _backupConfigFile(cursorConfig);
+      }
+      await cursorConfig.writeAsString(
+        buildHyprlandCursorConfig(themeName, size),
+      );
+
+      if (await mainConfig.exists()) {
+        await _backupConfigFile(mainConfig);
+        final original = await mainConfig.readAsString();
+        final updated = ensureHyprlandSource(
+          original,
+          sourcePath: cursorConfig.path,
+        );
+        if (updated != original) {
+          await mainConfig.writeAsString(updated);
+        }
+        await LoggerService.log(
+          'Configuración persistida en ${cursorConfig.path} e incluida en ${mainConfig.path}',
+        );
+      } else {
+        await LoggerService.log(
+          'Configuración escrita en ${cursorConfig.path}; no se encontró ${mainConfig.path}',
+          severity: LogSeverity.warning,
+        );
+      }
+      persistOk = true;
+    } catch (e) {
+      await LoggerService.log(
+        'Error persistiendo configuración en Hyprland: $e',
+        severity: LogSeverity.warning,
+      );
+    }
+
+    return liveOk || persistOk;
+  }
+
+  Future<bool> _applySway(String themeName, int size) async {
+    try {
+      final res = await Process.run('swaymsg', [
+        'seat',
+        'seat0',
+        'xcursor_theme',
+        themeName,
+        '$size',
+      ]);
+      if (res.exitCode != 0) {
+        await LoggerService.log(
+          'swaymsg falló (${res.exitCode}): ${res.stderr}',
+          severity: LogSeverity.warning,
+        );
+        return false;
+      }
+      return true;
+    } catch (e) {
+      await LoggerService.log(
+        'Error ejecutando swaymsg: $e',
+        severity: LogSeverity.warning,
+      );
+      return false;
+    }
   }
 
   Future<int> _getActiveCursorSize() async {
@@ -433,6 +856,7 @@ Example=left_ptr
           continue;
         }
 
+        await _backupConfigFile(file);
         final lines = await file.readAsLines();
         bool foundSettings = false;
         bool themeUpdated = false;
@@ -513,6 +937,7 @@ Example=left_ptr
           continue;
         }
 
+        await _backupConfigFile(file);
         final lines = await file.readAsLines();
         bool themeUpdated = false;
         bool sizeUpdated = false;

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:ani_to_xcursor/shared/providers/dependency_provider.dart';
@@ -109,7 +109,8 @@ class _OnboardingDialogState extends State<OnboardingDialog> {
                           Consumer(
                             builder: (context, ref, _) {
                               final depsState = ref.watch(dependencyProvider);
-                              final displayCmd = depsState.recommendedCommand.isNotEmpty
+                              final displayCmd =
+                                  depsState.recommendedCommand.isNotEmpty
                                   ? depsState.recommendedCommand
                                   : 'sudo apt install imagemagick x11-apps';
 
@@ -156,7 +157,10 @@ class _OnboardingDialogState extends State<OnboardingDialog> {
                                           ),
                                         ),
                                         IconButton(
-                                          icon: const Icon(Icons.copy, size: 16),
+                                          icon: const Icon(
+                                            Icons.copy,
+                                            size: 16,
+                                          ),
                                           color: Colors.white54,
                                           padding: EdgeInsets.zero,
                                           constraints: const BoxConstraints(),
@@ -164,9 +168,13 @@ class _OnboardingDialogState extends State<OnboardingDialog> {
                                             Clipboard.setData(
                                               ClipboardData(text: displayCmd),
                                             );
-                                            ScaffoldMessenger.of(context).showSnackBar(
+                                            ScaffoldMessenger.of(
+                                              context,
+                                            ).showSnackBar(
                                               const SnackBar(
-                                                content: Text('Comando copiado al portapapeles'),
+                                                content: Text(
+                                                  'Comando copiado al portapapeles',
+                                                ),
                                                 duration: Duration(seconds: 2),
                                               ),
                                             );

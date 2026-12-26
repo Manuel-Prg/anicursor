@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:desktop_drop/desktop_drop.dart';
 import 'package:ani_to_xcursor/shared/theme/design_system.dart';
 import 'package:ani_to_xcursor/shared/theme/components.dart';

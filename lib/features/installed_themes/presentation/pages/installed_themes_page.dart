@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:ani_to_xcursor/features/installed_themes/domain/models/installed_theme.dart';
 import 'package:ani_to_xcursor/features/installed_themes/presentation/installed_themes_provider.dart';
@@ -173,11 +173,7 @@ class _InstalledThemesPageState extends ConsumerState<InstalledThemesPage> {
           themeName: theme.displayName ?? theme.name,
         );
       } else {
-        SnackBarUtils.show(
-          context,
-          'Fallo al aplicar el tema',
-          isError: true,
-        );
+        SnackBarUtils.show(context, 'Fallo al aplicar el tema', isError: true);
       }
     }
   }
@@ -245,10 +241,7 @@ class _InstalledThemesPageState extends ConsumerState<InstalledThemesPage> {
           .restoreSystemDefault();
       if (context.mounted) {
         if (success) {
-          DialogUtils.showSessionRestartDialog(
-            context,
-            themeName: origTheme,
-          );
+          DialogUtils.showSessionRestartDialog(context, themeName: origTheme);
         } else {
           SnackBarUtils.show(
             context,

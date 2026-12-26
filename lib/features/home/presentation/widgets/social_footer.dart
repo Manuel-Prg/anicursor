@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart' hide showAboutDialog;
+import 'package:material_ui/material_ui.dart' hide showAboutDialog;
 import 'package:url_launcher/url_launcher.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'social_icon.dart';

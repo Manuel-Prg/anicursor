@@ -56,7 +56,7 @@ class CursorThemeNotifier extends Notifier<CursorTheme?> {
     final localIconsDir = p.join(home, '.local', 'share', 'icons');
     final usrIconsDir = '/usr/share/icons';
 
-    var sanitized = StringUtils.sanitizeFilename(baseName).toLowerCase();
+    var sanitized = StringUtils.sanitizeThemeName(baseName);
     if (sanitized.isEmpty) sanitized = 'custom-cursor';
 
     String candidate = sanitized;
@@ -77,7 +77,7 @@ class CursorThemeNotifier extends Notifier<CursorTheme?> {
     final repo = ref.read(converterRepositoryProvider);
     final settings = ref.read(settingsProvider).current;
     final cursors = repo.scanDirectory(dirPath);
-    final rawThemeName = dirPath.split('/').last;
+    final rawThemeName = p.basename(dirPath);
     final themeName = _generateUniqueThemeName(rawThemeName);
 
     state = CursorTheme(
@@ -112,7 +112,8 @@ class CursorThemeNotifier extends Notifier<CursorTheme?> {
   void updateThemeName(String name) {
     if (state == null) return;
     final settings = ref.read(settingsProvider).current;
-    final themeName = StringUtils.sanitizeFilename(name).toLowerCase();
+    final cleaned = StringUtils.sanitizeThemeName(name);
+    final themeName = cleaned.isEmpty ? 'custom-cursor' : cleaned;
     state = state!.copyWith(
       name: themeName,
       outputDir: settings.customOutputDir != null

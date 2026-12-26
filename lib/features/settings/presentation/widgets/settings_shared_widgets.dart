@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Widgets compartidos entre los tabs de la página de configuraciones.
 /// Separados para evitar dependencias cruzadas con clases privadas.

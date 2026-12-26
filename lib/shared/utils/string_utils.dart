@@ -8,4 +8,15 @@ class StringUtils {
     // Reemplazar espacios y caracteres especiales por guiones bajos
     return base.replaceAll(RegExp(r'[^a-zA-Z0-9_\-]'), '_');
   }
+
+  /// Limpia un nombre de carpeta o tema sin eliminar puntos como si fueran extensiones
+  static String sanitizeThemeName(String name) {
+    final cleaned = name
+        .trim()
+        .toLowerCase()
+        .replaceAll(RegExp(r'[^a-z0-9]+'), '-')
+        .replaceAll(RegExp(r'-{2,}'), '-')
+        .replaceAll(RegExp(r'^-+|-+$'), '');
+    return cleaned;
+  }
 }

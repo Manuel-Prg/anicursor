@@ -1,5 +1,5 @@
 import 'dart:io';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:ani_to_xcursor/features/installed_themes/domain/models/installed_theme.dart';
 
 class AnimatedThemeCard extends StatefulWidget {
@@ -266,61 +266,57 @@ class _AnimatedThemeCardState extends State<AnimatedThemeCard>
                                     ),
                                   )
                                 : widget.isActive
-                                    ? OutlinedButton.icon(
-                                        onPressed: widget.onApply,
-                                        icon: const Icon(Icons.check, size: 14),
-                                        label: const Text(
-                                          'Aplicado',
-                                          style: TextStyle(
-                                            fontSize: 12,
-                                            fontWeight: FontWeight.bold,
-                                          ),
-                                        ),
-                                        style: OutlinedButton.styleFrom(
-                                          padding: const EdgeInsets.symmetric(
-                                            vertical: 12,
-                                          ),
-                                          foregroundColor: Colors.green,
-                                          side: const BorderSide(
-                                            color: Colors.green,
-                                          ),
-                                          shape: RoundedRectangleBorder(
-                                            borderRadius: BorderRadius.circular(
-                                              14,
-                                            ),
-                                          ),
-                                        ),
-                                      )
-                                    : FilledButton(
-                                        onPressed: widget.onApply,
-                                        style: FilledButton.styleFrom(
-                                          minimumSize: Size.zero,
-                                          padding: const EdgeInsets.symmetric(
-                                            vertical: 12,
-                                          ),
-                                          shape: RoundedRectangleBorder(
-                                            borderRadius: BorderRadius.circular(
-                                              14,
-                                            ),
-                                          ),
-                                          backgroundColor: _hovering
-                                              ? colorScheme.primary
-                                              : colorScheme.primary.withValues(
-                                                  alpha: 0.1,
-                                                ),
-                                          foregroundColor: _hovering
-                                              ? colorScheme.onPrimary
-                                              : colorScheme.primary,
-                                          elevation: 0,
-                                        ),
-                                        child: const Text(
-                                          'Aplicar',
-                                          style: TextStyle(
-                                            fontSize: 13,
-                                            fontWeight: FontWeight.w900,
-                                          ),
-                                        ),
+                                ? OutlinedButton.icon(
+                                    onPressed: widget.onApply,
+                                    icon: const Icon(Icons.check, size: 14),
+                                    label: const Text(
+                                      'Aplicado',
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.bold,
                                       ),
+                                    ),
+                                    style: OutlinedButton.styleFrom(
+                                      padding: const EdgeInsets.symmetric(
+                                        vertical: 12,
+                                      ),
+                                      foregroundColor: Colors.green,
+                                      side: const BorderSide(
+                                        color: Colors.green,
+                                      ),
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(14),
+                                      ),
+                                    ),
+                                  )
+                                : FilledButton(
+                                    onPressed: widget.onApply,
+                                    style: FilledButton.styleFrom(
+                                      minimumSize: Size.zero,
+                                      padding: const EdgeInsets.symmetric(
+                                        vertical: 12,
+                                      ),
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(14),
+                                      ),
+                                      backgroundColor: _hovering
+                                          ? colorScheme.primary
+                                          : colorScheme.primary.withValues(
+                                              alpha: 0.1,
+                                            ),
+                                      foregroundColor: _hovering
+                                          ? colorScheme.onPrimary
+                                          : colorScheme.primary,
+                                      elevation: 0,
+                                    ),
+                                    child: const Text(
+                                      'Aplicar',
+                                      style: TextStyle(
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w900,
+                                      ),
+                                    ),
+                                  ),
                           ),
                           if (!widget.theme.isSystem) ...[
                             const SizedBox(width: 8),
