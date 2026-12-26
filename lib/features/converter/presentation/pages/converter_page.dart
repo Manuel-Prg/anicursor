@@ -27,7 +27,9 @@ class ConverterPage extends ConsumerWidget {
     }
 
     return Scaffold(
+      backgroundColor: Colors.transparent,
       appBar: AppBar(
+        backgroundColor: Colors.transparent,
         titleSpacing: 0,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
@@ -67,11 +69,22 @@ class _HeaderSection extends StatelessWidget {
     final theme = Theme.of(context);
     final isConverting = cursorTheme.status == ThemeStatus.converting;
 
+    final isDark = theme.brightness == Brightness.dark;
+
     return Container(
       padding: const EdgeInsets.all(SpacingTokens.lg),
       decoration: BoxDecoration(
-        color: theme.colorScheme.surface,
-        border: Border(bottom: BorderSide(color: theme.dividerColor, width: 1)),
+        color: isDark
+            ? Colors.white.withValues(alpha: 0.04)
+            : Colors.white.withValues(alpha: 0.55),
+        border: Border(
+          bottom: BorderSide(
+            color: isDark
+                ? Colors.white.withValues(alpha: 0.08)
+                : Colors.white.withValues(alpha: 0.8),
+            width: 1,
+          ),
+        ),
       ),
       child: Column(
         children: [
@@ -238,6 +251,7 @@ class _CursorCardState extends State<_CursorCard> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
     final statusColor = _getStatusColor(widget.cursor.status);
 
     return MouseRegion(
@@ -246,22 +260,34 @@ class _CursorCardState extends State<_CursorCard> {
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 200),
         decoration: BoxDecoration(
-          color: theme.colorScheme.surfaceContainerHighest.withValues(
-            alpha: _isHovered ? 0.4 : 0.2,
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: isDark
+                ? [
+                    Colors.white.withValues(alpha: _isHovered ? 0.11 : 0.07),
+                    Colors.white.withValues(alpha: _isHovered ? 0.05 : 0.03),
+                  ]
+                : [
+                    Colors.white.withValues(alpha: _isHovered ? 0.88 : 0.72),
+                    Colors.white.withValues(alpha: _isHovered ? 0.65 : 0.48),
+                  ],
           ),
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(18),
           border: Border.all(
             color: _isHovered
-                ? statusColor
-                : Colors.white.withValues(alpha: 0.05),
-            width: 1.5,
+                ? statusColor.withValues(alpha: 0.65)
+                : isDark
+                    ? Colors.white.withValues(alpha: 0.10)
+                    : Colors.white.withValues(alpha: 0.85),
+            width: 1.2,
           ),
           boxShadow: [
             if (_isHovered)
               BoxShadow(
-                color: statusColor.withValues(alpha: 0.1),
-                blurRadius: 10,
-                spreadRadius: 0,
+                color: statusColor.withValues(alpha: isDark ? 0.22 : 0.14),
+                blurRadius: 18,
+                offset: const Offset(0, 6),
               ),
           ],
         ),
@@ -288,12 +314,20 @@ class _CursorCardState extends State<_CursorCard> {
                   const SizedBox(height: 4),
                   Row(
                     children: [
-                      const Icon(Icons.link, size: 12, color: Colors.white38),
+                      Icon(
+                        Icons.link,
+                        size: 12,
+                        color: theme.colorScheme.onSurface.withValues(
+                          alpha: 0.45,
+                        ),
+                      ),
                       const SizedBox(width: 4),
                       Text(
                         '+${widget.cursor.aliases.length} aliases',
                         style: theme.textTheme.bodySmall?.copyWith(
-                          color: Colors.white38,
+                          color: theme.colorScheme.onSurface.withValues(
+                            alpha: 0.50,
+                          ),
                         ),
                       ),
                     ],
@@ -629,54 +663,50 @@ class _ThemeNameEditorState extends ConsumerState<_ThemeNameEditor> {
         else
           MouseRegion(
             cursor: SystemMouseCursors.click,
-            child: Tooltip(
-              message: 'Haz clic para renombrar el tema',
-              waitDuration: const Duration(milliseconds: 500),
-              child: InkWell(
-                onTap: () {
-                  setState(() => _isEditing = true);
-                  _focusNode.requestFocus();
-                },
-                borderRadius: BorderRadius.circular(8),
-                hoverColor: primaryColor.withValues(alpha: 0.08),
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 200),
-                  padding: const EdgeInsets.symmetric(
-                    vertical: 4,
-                    horizontal: 10,
-                  ),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: Colors.transparent),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Flexible(
-                        child: Text(
-                          widget.cursorTheme.name,
-                          style: theme.textTheme.titleLarge?.copyWith(
-                            fontWeight: FontWeight.bold,
-                            letterSpacing: -0.5,
-                          ),
-                          overflow: TextOverflow.ellipsis,
+            child: InkWell(
+              onTap: () {
+                setState(() => _isEditing = true);
+                _focusNode.requestFocus();
+              },
+              borderRadius: BorderRadius.circular(8),
+              hoverColor: primaryColor.withValues(alpha: 0.08),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 200),
+                padding: const EdgeInsets.symmetric(
+                  vertical: 4,
+                  horizontal: 10,
+                ),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: Colors.transparent),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Flexible(
+                      child: Text(
+                        widget.cursorTheme.name,
+                        style: theme.textTheme.titleLarge?.copyWith(
+                          fontWeight: FontWeight.bold,
+                          letterSpacing: -0.5,
                         ),
+                        overflow: TextOverflow.ellipsis,
                       ),
-                      const SizedBox(width: 12),
-                      Container(
-                        padding: const EdgeInsets.all(4),
-                        decoration: BoxDecoration(
-                          color: primaryColor.withValues(alpha: 0.15),
-                          shape: BoxShape.circle,
-                        ),
-                        child: Icon(
-                          Icons.edit_rounded,
-                          size: 16,
-                          color: primaryColor,
-                        ),
+                    ),
+                    const SizedBox(width: 12),
+                    Container(
+                      padding: const EdgeInsets.all(4),
+                      decoration: BoxDecoration(
+                        color: primaryColor.withValues(alpha: 0.15),
+                        shape: BoxShape.circle,
                       ),
-                    ],
-                  ),
+                      child: Icon(
+                        Icons.edit_rounded,
+                        size: 16,
+                        color: primaryColor,
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),

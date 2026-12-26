@@ -58,6 +58,7 @@ class _AnimatedThemeCardState extends State<AnimatedThemeCard>
   @override
   Widget build(BuildContext context) {
     final themeData = Theme.of(context);
+    final isDark = themeData.brightness == Brightness.dark;
     final colorScheme = themeData.colorScheme;
 
     return FadeTransition(
@@ -73,29 +74,41 @@ class _AnimatedThemeCardState extends State<AnimatedThemeCard>
               gradient: LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
-                colors: _hovering
+                colors: isDark
                     ? [
-                        colorScheme.surfaceContainerHigh,
-                        colorScheme.surfaceContainerHighest.withValues(
-                          alpha: 0.8,
+                        Colors.white.withValues(
+                          alpha: _hovering ? 0.12 : (widget.isActive ? 0.10 : 0.07),
+                        ),
+                        Colors.white.withValues(
+                          alpha: _hovering ? 0.05 : 0.03,
                         ),
                       ]
                     : [
-                        colorScheme.surfaceContainerLow.withValues(alpha: 0.8),
-                        colorScheme.surfaceContainerLow.withValues(alpha: 0.4),
+                        Colors.white.withValues(
+                          alpha: _hovering ? 0.90 : 0.74,
+                        ),
+                        Colors.white.withValues(
+                          alpha: _hovering ? 0.68 : 0.48,
+                        ),
                       ],
               ),
-              borderRadius: BorderRadius.circular(28),
+              borderRadius: BorderRadius.circular(24),
               border: Border.all(
-                color: _hovering
-                    ? colorScheme.primary.withValues(alpha: 0.3)
-                    : colorScheme.onSurface.withValues(alpha: 0.05),
-                width: 1.5,
+                color: widget.isActive
+                    ? colorScheme.primary.withValues(alpha: 0.65)
+                    : _hovering
+                        ? colorScheme.primary.withValues(alpha: 0.45)
+                        : isDark
+                            ? Colors.white.withValues(alpha: 0.10)
+                            : Colors.white.withValues(alpha: 0.85),
+                width: widget.isActive ? 1.8 : 1.2,
               ),
               boxShadow: [
-                if (_hovering)
+                if (_hovering || widget.isActive)
                   BoxShadow(
-                    color: colorScheme.primary.withValues(alpha: 0.1),
+                    color: colorScheme.primary.withValues(
+                      alpha: isDark ? 0.24 : 0.14,
+                    ),
                     blurRadius: 24,
                     offset: const Offset(0, 8),
                   ),

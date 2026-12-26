@@ -28,7 +28,9 @@ class PreviewPage extends ConsumerWidget {
         .toList();
 
     return Scaffold(
+      backgroundColor: Colors.transparent,
       appBar: AppBar(
+        backgroundColor: Colors.transparent,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
           onPressed: () => context.pop(),
@@ -44,7 +46,9 @@ class PreviewPage extends ConsumerWidget {
             ),
             Text(
               cursorTheme.name,
-              style: theme.textTheme.bodySmall?.copyWith(color: Colors.white38),
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurface.withValues(alpha: 0.55),
+              ),
             ),
           ],
         ),
@@ -99,9 +103,21 @@ class _StatsSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Container(
       padding: const EdgeInsets.all(24),
-      color: Theme.of(context).colorScheme.surface,
+      decoration: BoxDecoration(
+        color: isDark
+            ? Colors.white.withValues(alpha: 0.04)
+            : Colors.white.withValues(alpha: 0.55),
+        border: Border(
+          bottom: BorderSide(
+            color: isDark
+                ? Colors.white.withValues(alpha: 0.08)
+                : Colors.white.withValues(alpha: 0.8),
+          ),
+        ),
+      ),
       child: Row(
         children: [
           _StatBadge(
@@ -215,6 +231,7 @@ class _PreviewCardState extends State<_PreviewCard> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
     final accentColor = theme.colorScheme.primary;
 
     return MouseRegion(
@@ -223,16 +240,36 @@ class _PreviewCardState extends State<_PreviewCard> {
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 200),
         decoration: BoxDecoration(
-          color: theme.colorScheme.surfaceContainerHighest.withValues(
-            alpha: _isHovered ? 0.4 : 0.2,
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: isDark
+                ? [
+                    Colors.white.withValues(alpha: _isHovered ? 0.12 : 0.07),
+                    Colors.white.withValues(alpha: _isHovered ? 0.05 : 0.03),
+                  ]
+                : [
+                    Colors.white.withValues(alpha: _isHovered ? 0.90 : 0.72),
+                    Colors.white.withValues(alpha: _isHovered ? 0.68 : 0.48),
+                  ],
           ),
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(18),
           border: Border.all(
             color: _isHovered
-                ? accentColor
-                : Colors.white.withValues(alpha: 0.05),
-            width: 1.5,
+                ? accentColor.withValues(alpha: 0.65)
+                : isDark
+                    ? Colors.white.withValues(alpha: 0.10)
+                    : Colors.white.withValues(alpha: 0.85),
+            width: 1.2,
           ),
+          boxShadow: [
+            if (_isHovered)
+              BoxShadow(
+                color: accentColor.withValues(alpha: isDark ? 0.24 : 0.14),
+                blurRadius: 18,
+                offset: const Offset(0, 6),
+              ),
+          ],
         ),
         padding: const EdgeInsets.all(12),
         child: Row(
@@ -242,8 +279,11 @@ class _PreviewCardState extends State<_PreviewCard> {
               width: 64,
               height: 64,
               decoration: BoxDecoration(
-                color: accentColor.withValues(alpha: 0.05),
-                borderRadius: BorderRadius.circular(12),
+                color: accentColor.withValues(alpha: isDark ? 0.14 : 0.10),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(
+                  color: accentColor.withValues(alpha: 0.22),
+                ),
               ),
               padding: const EdgeInsets.all(8),
               child: _AnimatedCursor(cursor: widget.cursor),
@@ -265,7 +305,9 @@ class _PreviewCardState extends State<_PreviewCard> {
                   Text(
                     widget.cursor.windowsName,
                     style: theme.textTheme.bodySmall?.copyWith(
-                      color: Colors.white38,
+                      color: theme.colorScheme.onSurface.withValues(
+                        alpha: 0.50,
+                      ),
                     ),
                     overflow: TextOverflow.ellipsis,
                   ),

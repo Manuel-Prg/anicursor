@@ -1,5 +1,7 @@
-import 'package:material_ui/material_ui.dart';
+import 'dart:ui';
+
 import 'package:desktop_drop/desktop_drop.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:ani_to_xcursor/shared/theme/design_system.dart';
 import 'package:ani_to_xcursor/shared/theme/components.dart';
 
@@ -15,123 +17,169 @@ class DropZone extends StatefulWidget {
 class _DropZoneState extends State<DropZone> {
   bool _hovering = false;
 
-  BoxDecoration _buildDecoration(ThemeData theme) {
-    return BoxDecoration(
-      color: _hovering
-          ? DesignTokens.primaryColor.withValues(alpha: 0.08)
-          : theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.6),
-      borderRadius: BorderRadius.circular(RadiusTokens.xxl),
-      border: Border.all(
-        color: _hovering
-            ? DesignTokens.primaryColor
-            : theme.colorScheme.onSurface.withValues(alpha: 0.2),
-        width: _hovering ? 3.0 : 2.0,
-      ),
-      boxShadow: [
-        if (_hovering)
-          BoxShadow(
-            color: DesignTokens.primaryColor.withValues(alpha: 0.2),
-            blurRadius: 40,
-            spreadRadius: -8,
-            offset: const Offset(0, 12),
-          ),
-        if (!_hovering) ...ShadowTokens.sm,
-      ],
-    );
-  }
-
-  Widget _buildIcon(ThemeData theme) {
-    return AnimatedContainer(
-      duration: AnimationTokens.normal,
-      padding: const EdgeInsets.all(SpacingTokens.lg),
-      decoration: BoxDecoration(
-        color: _hovering
-            ? DesignTokens.primaryColor.withValues(alpha: 0.1)
-            : theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
-        shape: BoxShape.circle,
-        border: Border.all(
-          color: _hovering
-              ? DesignTokens.primaryColor.withValues(alpha: 0.3)
-              : Colors.transparent,
-          width: 2,
-        ),
-      ),
-      child: AnimatedSwitcher(
-        duration: AnimationTokens.fast,
-        child: Icon(
-          _hovering ? Icons.download_rounded : Icons.move_to_inbox_rounded,
-          key: ValueKey(_hovering),
-          size: 72,
-          color: _hovering
-              ? DesignTokens.primaryColor
-              : theme.colorScheme.onSurface.withValues(alpha: 0.4),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildText(ThemeData theme) {
-    return AnimatedSwitcher(
-      duration: AnimationTokens.fast,
-      child: Text(
-        _hovering ? '¡Suelta para empezar!' : 'Suelta la carpeta aquí',
-        key: ValueKey(_hovering),
-        style: AppTextStyles.h4(
-          color: _hovering
-              ? DesignTokens.primaryColor
-              : theme.colorScheme.onSurface.withValues(alpha: 0.8),
-        ),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final primary = theme.colorScheme.primary;
+    final accent = Color.lerp(primary, const Color(0xFF06B6D4), 0.6)!;
+
     return DropTarget(
       onDragEntered: (_) => setState(() => _hovering = true),
       onDragExited: (_) => setState(() => _hovering = false),
       onDragDone: (detail) =>
           widget.onFilesDropped(detail.files.map((f) => f.path).toList()),
-      child: AnimatedContainer(
+      child: AnimatedScale(
         duration: AnimationTokens.normal,
         curve: AnimationTokens.easeOutBack,
-        width: 520,
-        height: 280,
-        // ignore: deprecated_member_use
-        transform: Matrix4.identity()
-          // ignore: deprecated_member_use
-          ..scale(_hovering ? 1.03 : 1.0, _hovering ? 1.03 : 1.0, 1.0),
-        decoration: _buildDecoration(theme),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            _buildIcon(theme),
-            const SizedBox(height: SpacingTokens.lg),
-            _buildText(theme),
-            const SizedBox(height: SpacingTokens.sm),
-            Text(
-              'o haz clic para seleccionar manualmente',
-              style: AppTextStyles.body(
-                color: theme.colorScheme.onSurface.withValues(alpha: 0.5),
-              ),
-            ),
-            const SizedBox(height: SpacingTokens.sm),
-            Container(
-              padding: const EdgeInsets.symmetric(
-                horizontal: SpacingTokens.md,
-                vertical: SpacingTokens.xs,
-              ),
+        scale: _hovering ? 1.025 : 1.0,
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(28),
+          child: BackdropFilter(
+            filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+            child: AnimatedContainer(
+              duration: AnimationTokens.normal,
+              width: 560,
+              height: 270,
               decoration: BoxDecoration(
-                color: theme.colorScheme.primary.withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(RadiusTokens.sm),
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: _hovering
+                      ? [
+                          primary.withValues(alpha: isDark ? 0.22 : 0.16),
+                          accent.withValues(alpha: isDark ? 0.12 : 0.10),
+                        ]
+                      : [
+                          isDark
+                              ? Colors.white.withValues(alpha: 0.08)
+                              : Colors.white.withValues(alpha: 0.78),
+                          isDark
+                              ? Colors.white.withValues(alpha: 0.03)
+                              : Colors.white.withValues(alpha: 0.50),
+                        ],
+                ),
+                borderRadius: BorderRadius.circular(28),
+                border: Border.all(
+                  color: _hovering
+                      ? primary.withValues(alpha: 0.75)
+                      : isDark
+                          ? Colors.white.withValues(alpha: 0.14)
+                          : Colors.white.withValues(alpha: 0.90),
+                  width: _hovering ? 2.0 : 1.2,
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: _hovering
+                        ? primary.withValues(alpha: isDark ? 0.32 : 0.22)
+                        : Colors.black.withValues(alpha: isDark ? 0.28 : 0.06),
+                    blurRadius: _hovering ? 42 : 24,
+                    offset: const Offset(0, 12),
+                  ),
+                ],
               ),
-              child: Text(
-                'Soporta: .ani, .cur',
-                style: AppTextStyles.caption(color: theme.colorScheme.primary),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  AnimatedContainer(
+                    duration: AnimationTokens.normal,
+                    padding: const EdgeInsets.all(SpacingTokens.lg),
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      gradient: LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [
+                          primary.withValues(alpha: _hovering ? 0.30 : 0.14),
+                          accent.withValues(alpha: _hovering ? 0.22 : 0.08),
+                        ],
+                      ),
+                      border: Border.all(
+                        color: primary.withValues(alpha: _hovering ? 0.55 : 0.25),
+                        width: 1.5,
+                      ),
+                    ),
+                    child: AnimatedSwitcher(
+                      duration: AnimationTokens.fast,
+                      child: Icon(
+                        _hovering
+                            ? Icons.download_rounded
+                            : Icons.drive_folder_upload_rounded,
+                        key: ValueKey(_hovering),
+                        size: 56,
+                        color: _hovering
+                            ? primary
+                            : primary.withValues(alpha: 0.85),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: SpacingTokens.lg),
+                  AnimatedSwitcher(
+                    duration: AnimationTokens.fast,
+                    child: Text(
+                      _hovering
+                          ? '¡Suelta la carpeta para empezar!'
+                          : 'Arrastra tu carpeta de cursores aquí',
+                      key: ValueKey(_hovering),
+                      style: AppTextStyles.h4(
+                        color: _hovering
+                            ? primary
+                            : theme.colorScheme.onSurface,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    'o usa el botón inferior para explorar',
+                    style: AppTextStyles.body(
+                      color: theme.colorScheme.onSurface.withValues(alpha: 0.55),
+                    ),
+                  ),
+                  const SizedBox(height: SpacingTokens.md),
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      _FormatPill(label: '.ani', color: primary),
+                      const SizedBox(width: 8),
+                      _FormatPill(label: '.cur', color: accent),
+                      const SizedBox(width: 8),
+                      _FormatPill(
+                        label: '.inf',
+                        color: const Color(0xFF10B981),
+                      ),
+                    ],
+                  ),
+                ],
               ),
             ),
-          ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _FormatPill extends StatelessWidget {
+  final String label;
+  final Color color;
+
+  const _FormatPill({required this.label, required this.color});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: color.withValues(alpha: 0.30)),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(
+          fontSize: 11.5,
+          fontWeight: FontWeight.w600,
+          color: color,
         ),
       ),
     );

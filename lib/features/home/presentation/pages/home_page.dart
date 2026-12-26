@@ -29,58 +29,69 @@ class HomePage extends ConsumerWidget {
     }
 
     return Scaffold(
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.palette_outlined),
-            padding: const EdgeInsets.all(12),
-            onPressed: () => context.pushNamed('installed-themes'),
-            tooltip: 'Gestor de Temas',
-          ),
-          IconButton(
-            icon: const Icon(Icons.settings_outlined),
-            padding: const EdgeInsets.all(12),
-            onPressed: () => context.push('/settings'),
-            tooltip: 'Configuración',
-          ),
-          const SizedBox(width: 16),
-        ],
-      ),
+      backgroundColor: Colors.transparent,
       body: SizedBox.expand(
         child: SingleChildScrollView(
           physics: const BouncingScrollPhysics(),
           child: Padding(
             padding: const EdgeInsets.symmetric(
               horizontal: SpacingTokens.xxxl,
-              vertical: SpacingTokens.xl,
+              vertical: SpacingTokens.xxl,
             ),
             child: Center(
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 800),
+                constraints: const BoxConstraints(maxWidth: 760),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.center,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    // Logo e info con animación
+                    // Logo con aura luminosa
                     AppAnimationStyles.fadeAnimation(
-                      child: Hero(
-                        tag: 'logo',
-                        child: SvgPicture.asset(
-                          isLight
-                              ? 'assets/ani_xcursor_logo_light.svg'
-                              : 'assets/ani_xcursor_logo_v3.svg',
-                          width: 120,
-                          height: 120,
+                      child: Container(
+                        padding: const EdgeInsets.all(20),
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          gradient: RadialGradient(
+                            colors: [
+                              theme.colorScheme.primary.withValues(
+                                alpha: isLight ? 0.18 : 0.28,
+                              ),
+                              theme.colorScheme.primary.withValues(alpha: 0.0),
+                            ],
+                          ),
+                        ),
+                        child: Hero(
+                          tag: 'logo',
+                          child: SvgPicture.asset(
+                            isLight
+                                ? 'assets/ani_xcursor_logo_light.svg'
+                                : 'assets/ani_xcursor_logo_v3.svg',
+                            width: 108,
+                            height: 108,
+                          ),
                         ),
                       ),
                     ),
-                    const SizedBox(height: SpacingTokens.lg),
+                    const SizedBox(height: SpacingTokens.sm),
                     AppAnimationStyles.slideAnimation(
-                      child: Text(
-                        'AniCursor',
-                        style: AppTextStyles.h2(
-                          color: theme.colorScheme.primary,
+                      child: ShaderMask(
+                        shaderCallback: (bounds) => LinearGradient(
+                          colors: [
+                            theme.colorScheme.primary,
+                            Color.lerp(
+                              theme.colorScheme.primary,
+                              const Color(0xFF06B6D4),
+                              0.75,
+                            )!,
+                          ],
+                        ).createShader(bounds),
+                        child: Text(
+                          'AniCursor',
+                          style: AppTextStyles.h1(color: Colors.white).copyWith(
+                            fontSize: 40,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: -1.2,
+                          ),
                         ),
                       ),
                     ),
@@ -90,13 +101,13 @@ class HomePage extends ConsumerWidget {
                         'Convierte cursores animados de Windows al formato XCursor de Linux',
                         style: AppTextStyles.bodyLarge(
                           color: theme.colorScheme.onSurface.withValues(
-                            alpha: 0.7,
+                            alpha: 0.68,
                           ),
                         ),
                         textAlign: TextAlign.center,
                       ),
                     ),
-                    const SizedBox(height: SpacingTokens.xxl),
+                    const SizedBox(height: SpacingTokens.xl),
 
                     if (deps.status == DependencyStatus.checking)
                       AppAnimationStyles.fadeAnimation(
@@ -113,18 +124,25 @@ class HomePage extends ConsumerWidget {
                           context.push('/converter');
                         },
                       ),
-                      const SizedBox(height: 32),
+                      const SizedBox(height: 28),
                       AppAnimationStyles.slideAnimation(
                         begin: const Offset(0, 0.1),
-                        child: OutlinedButton.icon(
+                        child: FilledButton.icon(
                           onPressed: () =>
                               homeActions.selectFolderAndConvert(context),
                           icon: const Icon(Icons.folder_open),
                           label: const Text('Seleccionar carpeta'),
-                          style: AppButtonStyles.secondary(
-                            padding: SpacingTokens.lg,
-                            borderRadius: BorderRadius.circular(
-                              RadiusTokens.md,
+                          style: FilledButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 28,
+                              vertical: 16,
+                            ),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                            textStyle: const TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w600,
                             ),
                           ),
                         ),

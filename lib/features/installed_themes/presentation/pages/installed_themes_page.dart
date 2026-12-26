@@ -32,8 +32,12 @@ class _InstalledThemesPageState extends ConsumerState<InstalledThemesPage> {
     final activeThemeName = activeThemeAsync.asData?.value;
     final themeData = Theme.of(context);
 
+    final isDark = themeData.brightness == Brightness.dark;
+
     return Scaffold(
+      backgroundColor: Colors.transparent,
       appBar: AppBar(
+        backgroundColor: Colors.transparent,
         title: const Text('Gestor de Temas'),
         actions: [
           Tooltip(
@@ -74,7 +78,9 @@ class _InstalledThemesPageState extends ConsumerState<InstalledThemesPage> {
               ),
               onChanged: (value) => setState(() => _searchQuery = value),
               backgroundColor: WidgetStatePropertyAll(
-                themeData.colorScheme.surfaceContainer.withValues(alpha: 0.5),
+                isDark
+                    ? Colors.white.withValues(alpha: 0.06)
+                    : Colors.white.withValues(alpha: 0.72),
               ),
               elevation: const WidgetStatePropertyAll(0),
               padding: const WidgetStatePropertyAll(
@@ -82,11 +88,11 @@ class _InstalledThemesPageState extends ConsumerState<InstalledThemesPage> {
               ),
               shape: WidgetStatePropertyAll(
                 RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(20),
+                  borderRadius: BorderRadius.circular(18),
                   side: BorderSide(
-                    color: themeData.colorScheme.onSurface.withValues(
-                      alpha: 0.05,
-                    ),
+                    color: isDark
+                        ? Colors.white.withValues(alpha: 0.12)
+                        : Colors.white.withValues(alpha: 0.90),
                   ),
                 ),
               ),

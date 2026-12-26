@@ -126,7 +126,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
         }
       },
       child: Scaffold(
-        backgroundColor: theme.scaffoldBackgroundColor,
+        backgroundColor: Colors.transparent,
         body: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 40, vertical: 32),
           child: Column(
@@ -136,20 +136,10 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
               Row(
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
-                  IconButton(
-                    icon: const Icon(Icons.arrow_back, size: 20),
-                    onPressed: () => context.pop(),
-                    style: IconButton.styleFrom(
-                      foregroundColor: colorScheme.onSurface.withValues(
-                        alpha: 0.6,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
                   Text(
                     'Configuración',
                     style: theme.textTheme.headlineMedium?.copyWith(
-                      fontWeight: FontWeight.w600,
+                      fontWeight: FontWeight.w700,
                       letterSpacing: -0.5,
                     ),
                   ),
@@ -310,25 +300,38 @@ class _PillTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final surface = theme.colorScheme.surfaceContainerHighest;
+    final isDark = theme.brightness == Brightness.dark;
 
     return GestureDetector(
       onTap: onTap,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 180),
         curve: Curves.easeInOut,
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
         decoration: BoxDecoration(
           color: isSelected
-              ? selectedColor.withValues(alpha: 0.15)
-              : surface.withValues(alpha: 0.4),
-          borderRadius: BorderRadius.circular(8),
+              ? selectedColor.withValues(alpha: isDark ? 0.22 : 0.14)
+              : isDark
+                  ? Colors.white.withValues(alpha: 0.05)
+                  : Colors.white.withValues(alpha: 0.60),
+          borderRadius: BorderRadius.circular(12),
           border: Border.all(
             color: isSelected
-                ? selectedColor.withValues(alpha: 0.5)
-                : theme.colorScheme.outline.withValues(alpha: 0.2),
+                ? selectedColor.withValues(alpha: 0.55)
+                : isDark
+                    ? Colors.white.withValues(alpha: 0.10)
+                    : Colors.white.withValues(alpha: 0.85),
             width: 1,
           ),
+          boxShadow: isSelected
+              ? [
+                  BoxShadow(
+                    color: selectedColor.withValues(alpha: isDark ? 0.20 : 0.10),
+                    blurRadius: 12,
+                    offset: const Offset(0, 4),
+                  ),
+                ]
+              : null,
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
